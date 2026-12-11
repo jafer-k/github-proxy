@@ -1,6 +1,7 @@
 const ACCOUNTS = {
   alice: 'GITHUB_TOKEN_ALICE',
   bob:   'GITHUB_TOKEN_BOB',
+  kulex711:   'TOKEN_KULEX711',
 };
 
 export function getAccounts() {
