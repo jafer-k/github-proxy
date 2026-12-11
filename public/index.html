@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>GitHub API Suite</title>
+  <link href="app.css" rel="stylesheet">
+</head>
+<body>
+  <header>
+    <div class="logo" aria-hidden="true"><svg viewBox="0 0 16 16"><path fill="currentColor" d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.22.48-2.69-1.07-2.69-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.72 1.23 1.88.87 2.34.67.07-.52.28-.87.5-1.07-1.77-.2-3.63-.89-3.63-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.65 7.65 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.19c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/></svg></div>
+    <div class="title">GitHub <span>API Suite</span></div>
+    <nav>
+      <a href="/index.html" class="active">Home</a>
+      <a href="/repos.html">Repos</a>
+      <a href="/commits.html">Commits</a>
+      <a href="/issues.html">Issues</a>
+      <a href="/pulls.html">PRs</a>
+      <a href="/extractGithub.html">Extract</a>
+    </nav>
+  </header>
+
+  <main class="landing">
+    <a class="card repos" href="/repos.html">
+      <div class="card-top">
+        <div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M4 4h10a2 2 0 0 1 2 2v14l-3-2-3 2-3-2-3 2V4Z"/></svg></div>
+        <div class="card-title">Repositories</div>
+        <div class="card-arrow">↗</div>
+      </div>
+      <div class="card-desc">Browse all repositories for the selected GitHub account.</div>
+      <div class="card-path">/repos.html</div>
+    </a>
+
+    <a class="card commits" href="/commits.html">
+      <div class="card-top">
+        <div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="6" cy="6" r="2"/><circle cx="18" cy="18" r="2"/><path d="M6 8v6a4 4 0 0 0 4 4h6"/></svg></div>
+        <div class="card-title">Commits</div>
+        <div class="card-arrow">↗</div>
+      </div>
+      <div class="card-desc">List commits for any owner/repo — branch, author, since filters.</div>
+      <div class="card-path">/commits.html</div>
+    </a>
+
+    <a class="card issues" href="/issues.html">
+      <div class="card-top">
+        <div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg></div>
+        <div class="card-title">Issues</div>
+        <div class="card-arrow">↗</div>
+      </div>
+      <div class="card-desc">List issues by state, labels, and assignee. PRs filtered out.</div>
+      <div class="card-path">/issues.html</div>
+    </a>
+
+    <a class="card pulls" href="/pulls.html">
+      <div class="card-top">
+        <div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/><path d="M6 8v8M18 16V9a3 3 0 0 0-3-3h-3"/><path d="M10 4l-2 2 2 2"/></svg></div>
+        <div class="card-title">Pull Requests</div>
+        <div class="card-arrow">↗</div>
+      </div>
+      <div class="card-desc">List PRs by state, base, and head. Draft status included.</div>
+      <div class="card-path">/pulls.html</div>
+    </a>
+
+    <a class="card extract" href="/extractGithub.html">
+      <div class="card-top">
+        <div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg></div>
+        <div class="card-title">Extract</div>
+        <div class="card-arrow">↗</div>
+      </div>
+      <div class="card-desc">Flatten repos into SQLite-ready rows — preview, copy, download.</div>
+      <div class="card-path">/extractGithub.html</div>
+    </a>
+  </main>
+
+  <footer>
+    <span class="count">GitHub REST API · v2022-11-28</span>
+    <a href="https://docs.github.com/en/rest" target="_blank" rel="noopener">API Docs ↗</a>
+  </footer>
+</body>
+</html>
