@@ -111,7 +111,7 @@
           lastData = data;
           if (jsonBtn) jsonBtn.disabled = false;
 
-          const repos = extractRepos(data);
+          const repos = extractCommits(data);
           countEl.textContent = `${repos.length} repo${repos.length === 1 ? '' : 's'}`;
 
           resultsEl.innerHTML = repos.length
