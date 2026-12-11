@@ -1,15 +1,21 @@
 /* ============================================================
-   Shared UI + fetch logic for all four pages
-   Used by: deployments.js, env.js, projects.js, user.js
+   Shared UI + fetch logic — GitHub API Suite
+   Used by: repos.js, commits.js, issues.js, pulls.js, extractGithub.js
    ============================================================ */
 
 export const $ = (s) => document.querySelector(s);
 
-export const API_KEY_STORE = 'vercel_proxy_api_key';
-export const ACCOUNT_STORE = 'vercel_proxy_account';
+/* ---- storage (renamed from vercel_proxy_* to avoid cross-project collision) ---- */
+export const API_KEY_STORE = 'github_suite_api_key';
+export const ACCOUNT_STORE = 'github_suite_account';
+
+/* ---- API base (empty = same origin as HTML; set to absolute URL for split deploy) ---- */
 export const PROXY_BASE = '';
 
-/* ---- Utilities ---- */
+/* ============================================================
+   Utilities
+   ============================================================ */
+
 export function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -27,7 +33,10 @@ export function renderError(msg, { resultsEl, countEl, jsonBtn, countLabel = '�
   if (jsonBtn) jsonBtn.disabled = true;
 }
 
-/* ---- Accounts ---- */
+/* ============================================================
+   Accounts
+   ============================================================ */
+
 export async function loadAccounts(apiKey, { accountEl, dot, statusText }) {
   if (!apiKey) {
     accountEl.disabled = true;
@@ -37,7 +46,9 @@ export async function loadAccounts(apiKey, { accountEl, dot, statusText }) {
   accountEl.disabled = true;
   accountEl.innerHTML = '<option value="">Loading…</option>';
   try {
-    const res = await fetch('/api/accounts', { headers: { 'X-Api-Key': apiKey } });
+    const res = await fetch(`${PROXY_BASE}/api/accounts`, {
+      headers: { 'X-Api-Key': apiKey }
+    });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
     const accounts = Array.isArray(data.accounts) ? data.accounts : [];
@@ -54,13 +65,16 @@ export async function loadAccounts(apiKey, { accountEl, dot, statusText }) {
       accountEl.value = savedAccount;
     }
   } catch (err) {
-    console.error(err);
+    console.error('[loadAccounts]', err);
     accountEl.innerHTML = '<option value="">Failed to load accounts</option>';
     setStatus('err', 'Could not load accounts', { dot, statusText });
   }
 }
 
-/* ---- Bootstrap: restore key + wire blur listener ---- */
+/* ============================================================
+   Bootstrap
+   ============================================================ */
+
 export function bootstrapApp({ apiKeyEl, accountEl, dot, statusText, onAccountsLoaded }) {
   const savedApiKey = localStorage.getItem(API_KEY_STORE);
   if (savedApiKey) {
@@ -73,6 +87,7 @@ export function bootstrapApp({ apiKeyEl, accountEl, dot, statusText, onAccountsL
   } else {
     accountEl.innerHTML = '<option value="">Enter API key first</option>';
   }
+
   apiKeyEl.addEventListener('blur', () => {
     const k = apiKeyEl.value.trim();
     if (k) {
@@ -85,7 +100,10 @@ export function bootstrapApp({ apiKeyEl, accountEl, dot, statusText, onAccountsL
   });
 }
 
-/* ---- JSON modal ---- */
+/* ============================================================
+   JSON modal
+   ============================================================ */
+
 export function initJsonModal({ modalEl, viewerEl, copyBtn, closeBtn, titleEl }) {
   function open(data, title = 'Response JSON') {
     titleEl.textContent = title;
@@ -123,7 +141,10 @@ export function initJsonModal({ modalEl, viewerEl, copyBtn, closeBtn, titleEl })
   return { open, close: () => modalEl.close() };
 }
 
-/* ---- Submit skeleton ---- */
+/* ============================================================
+   Submit skeleton
+   ============================================================ */
+
 export async function runSubmit(e, {
   form, submitBtn, submitLabel, dot, statusText,
   endpoint,
@@ -145,7 +166,7 @@ export async function runSubmit(e, {
   localStorage.setItem(ACCOUNT_STORE, account);
 
   const params = (buildParams || defaultBuildParams)(fd);
-  const url = endpoint(params);
+  const url = `${PROXY_BASE}${endpoint(params)}`;
 
   setStatus('loading', loadingText, { dot, statusText });
   submitBtn.disabled = true;
@@ -159,7 +180,7 @@ export async function runSubmit(e, {
     if (!res.ok) throw new Error(data.error || data.message || `HTTP ${res.status}`);
     onRender(data, account);
   } catch (err) {
-    console.error(err);
+    console.error('[runSubmit]', err);
     (onError || (() => {}))(err);
   } finally {
     submitBtn.disabled = false;
