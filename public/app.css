@@ -898,3 +898,17 @@ main.landing .card.pulls    .card-icon { color: #bf8700; }  /* amber */
 
 .badge.private { background: rgba(143,143,143,0.15); color: var(--muted); }
 .badge.public  { background: rgba(34,197,94,0.15); color: var(--green); }
+/* GitHub landing accents */
+main.landing .card.repos   .card-icon { color: #2da44e; }
+main.landing .card.commits .card-icon { color: #8250df; }
+main.landing .card.issues  .card-icon { color: #cf222e; }
+main.landing .card.pulls   .card-icon { color: #bf8700; }
+main.landing .card.extract .card-icon { color: #a855f7; }
+
+@media (min-width: 1024px) {
+  main.landing { grid-template-columns: repeat(5, 1fr); }
+}
+
+/* GitHub-specific badges */
+.badge.public  { background: rgba(34,197,94,0.15); color: var(--green); }
+.badge.private { background: rgba(143,143,143,0.15); color: var(--muted); }
