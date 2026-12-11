@@ -64,7 +64,7 @@
   </dialog>
 
   <script type="module">
-    import { extractRepos } from './githubApi.js';
+    import { extractCommits } from './githubApi.js';
     import { $, esc, setStatus, renderError, bootstrapApp, initJsonModal, runSubmit } from './shared.js';
 
     const form        = $('#controls');
@@ -93,7 +93,7 @@
     form.addEventListener('submit', (e) => {
       runSubmit(e, {
         form, submitBtn, submitLabel, dot, statusText,
-        endpoint: (params) => `/api/repos?${params}`,
+        endpoint: (params) => `/api/commits?${params}`,
         loadingText: 'Fetching repositories…',
         submitLabelIdle: 'Fetch',
 
