@@ -1,18 +1,8 @@
 import { getAccounts, tokenForAccount } from './_accounts.js';
 
-/**
- * Build a Vercel handler that:
- *  - sets CORS on every response (success + all error branches)
- *  - validates X-Api-Key
- *  - resolves per-account GitHub token
- *  - forwards whitelisted query params to a GitHub URL builder
- *  - parses GitHub's Link header into pagination.next
- *
- * @param {(params: URLSearchParams) => string} buildUrl
- * @param {(data: any, meta: { link: string|null }) => any} shapeResponse
- */
 export function makeProxy(buildUrl, shapeResponse = (data) => data) {
   return async function handler(req, res) {
+    /* ---- CORS on every response ---- */
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Api-Key, X-Account');
@@ -21,6 +11,7 @@ export function makeProxy(buildUrl, shapeResponse = (data) => data) {
     if (req.method === 'OPTIONS') return res.status(200).end();
     if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
 
+    /* ---- Auth gate ---- */
     const expectedKey = process.env.API_KEY;
     if (!expectedKey) return res.status(500).json({ error: 'Server misconfigured: API_KEY is not set' });
 
@@ -34,6 +25,7 @@ export function makeProxy(buildUrl, shapeResponse = (data) => data) {
     const { envName, token } = tokenForAccount(account);
     if (!token) return res.status(500).json({ error: `Server misconfigured: ${envName} is not set` });
 
+    /* ---- Query params ---- */
     const params = new URLSearchParams();
     for (const [k, v] of Object.entries(req.query || {})) {
       if (v === undefined || v === null || v === '') continue;
@@ -41,12 +33,21 @@ export function makeProxy(buildUrl, shapeResponse = (data) => data) {
       else params.append(k, v);
     }
 
+    /* ---- URL build (buildUrl validates required params) ---- */
     let url;
     try { url = buildUrl(params); }
     catch (e) { return res.status(400).json({ error: e.message }); }
 
+    /* ---- Upstream call ---- */
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 20000);
+
+    let upstream;
     try {
-      const upstream = await fetch(url, {
+      upstream = await fetch(url, {
+        method: 'GET',
+        signal: ctrl.signal,
+        redirect: 'follow',
         headers: {
           Authorization: `Bearer ${token}`,
           Accept: 'application/vnd.github+json',
@@ -54,22 +55,46 @@ export function makeProxy(buildUrl, shapeResponse = (data) => data) {
           'User-Agent': 'github-api-suite-proxy',
         },
       });
+    } catch (err) {
+      clearTimeout(timer);
+      if (err.name === 'AbortError') {
+        return res.status(504).json({ error: 'GitHub API timeout', detail: 'Request exceeded 20s' });
+      }
+      console.error('[proxy] fetch failed', { url, err });
+      return res.status(502).json({ error: 'Failed to reach GitHub', detail: err.message });
+    }
+    clearTimeout(timer);
 
-      const link = upstream.headers.get('link');
-      const rateLimit = {
-        limit: upstream.headers.get('x-ratelimit-limit'),
-        remaining: upstream.headers.get('x-ratelimit-remaining'),
-        reset: upstream.headers.get('x-ratelimit-reset'),
-      };
-      res.setHeader('X-RateLimit-Limit', rateLimit.limit || '');
-      res.setHeader('X-RateLimit-Remaining', rateLimit.remaining || '');
+    /* ---- Forward rate-limit headers (only if present) ---- */
+    const rl = {
+      limit:     upstream.headers.get('x-ratelimit-limit'),
+      remaining: upstream.headers.get('x-ratelimit-remaining'),
+      reset:     upstream.headers.get('x-ratelimit-reset'),
+    };
+    if (rl.limit)     res.setHeader('X-RateLimit-Limit', rl.limit);
+    if (rl.remaining) res.setHeader('X-RateLimit-Remaining', rl.remaining);
+    if (rl.reset)     res.setHeader('X-RateLimit-Reset', rl.reset);
 
-      const data = await upstream.json();
-      const body = shapeResponse(data, { link, rateLimit });
+    const link = upstream.headers.get('link');
+    const data = await upstream.json().catch(() => null);
+
+    /* ---- Error path: forward GitHub's real error, do NOT shape it ---- */
+    if (!upstream.ok) {
+      const message = (data && (data.message || data.error)) || `GitHub ${upstream.status}`;
+      return res.status(upstream.status).json({
+        error: message,
+        status: upstream.status,
+        github: data,               // full GitHub error body, e.g. { message, documentation_url }
+      });
+    }
+
+    /* ---- Success path: shape ---- */
+    try {
+      const body = shapeResponse(data, { link, rateLimit: rl });
       return res.status(upstream.status).json(body);
     } catch (err) {
-      console.error('GitHub proxy error:', err);
-      return res.status(502).json({ error: 'Failed to reach GitHub', detail: err.message });
+      console.error('[proxy] shapeResponse failed', err);
+      return res.status(500).json({ error: 'Failed to shape response', detail: err.message });
     }
   };
 }
