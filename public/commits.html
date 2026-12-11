@@ -22,30 +22,10 @@
 
   <main>
     <form class="controls" id="controls">
-      <div class="field">
-        <label for="account">Account</label>
-        <select id="account" name="account" required disabled><option value="">Load accounts…</option></select>
-      </div>
-      <div class="field">
-        <label for="apiKey">API Key</label>
-        <input id="apiKey" name="apiKey" type="password" placeholder="Proxy API key" autocomplete="off" required />
-      </div>
-      <div class="field">
-        <label for="type">Type</label>
-        <select id="type" name="type">
-          <option value="owner">Owner</option>
-          <option value="all">All</option>
-          <option value="member">Member</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="per_page">Per page</label>
-        <input id="per_page" name="per_page" type="number" min="1" max="100" value="30" />
-      </div>
-      <div class="field">
-        <label for="page">Page</label>
-        <input id="page" name="page" type="number" min="1" value="1" />
-      </div>
+      <div class="field"><label for="owner">Owner</label><input id="owner" name="owner" required placeholder="octocat" /></div>
+<div class="field"><label for="repo">Repo</label><input id="repo" name="repo" required placeholder="Hello-World" /></div>
+<div class="field"><label for="sha">Branch</label><input id="sha" name="sha" placeholder="main" /></div>
+<div class="field"><label for="author">Author</label><input id="author" name="author" placeholder="username" /></div>
       <div class="btn-row">
         <button type="submit" class="primary" id="submitBtn"><span id="submitLabel">Fetch</span></button>
         <button type="button" class="ghost" id="jsonBtn" disabled>View JSON</button>
