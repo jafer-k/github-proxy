@@ -11,10 +11,6 @@ function bool(v) {
   return v === true || v === 1 || v === 'true';
 }
 
-function first(arr) {
-  return Array.isArray(arr) && arr.length ? arr[0] : null;
-}
-
 /* ============================================================
    REPOS
    ============================================================ */
@@ -51,8 +47,8 @@ export function flattenRepo(r) {
     owner,
     name,
     fullName:      r.fullName ?? r.full_name ?? (owner && name ? `${owner}/${name}` : null),
-    private:       bool(r.private) ? 1 : 0,
-    fork:          bool(r.fork) ? 1 : 0,
+    private:       bool(r.private),
+    fork:          bool(r.fork),
     language:      r.language ?? null,
     stars:         num(r.stars ?? r.stargazers_count),
     forks:         num(r.forks ?? r.forks_count),
@@ -66,7 +62,9 @@ export function flattenRepo(r) {
 }
 
 export function flattenRepos(root) {
-  return extractRepos(root).map(flattenRepo);
+  const list = Array.isArray(root) ? root : root?.repos;
+  if (!Array.isArray(list)) throw new TypeError('Expected { repos: [] }');
+  return list.map(flattenRepo).filter(Boolean);
 }
 
 /* ============================================================
@@ -105,18 +103,20 @@ export function flattenCommit(c) {
 }
 
 export function flattenCommits(root) {
-  return extractCommits(root).map(flattenCommit);
+  const list = Array.isArray(root) ? root : root?.commits;
+  if (!Array.isArray(list)) throw new TypeError('Expected { commits: [] }');
+  return list.map(flattenCommit).filter(Boolean);
 }
 
 /* ============================================================
-   ISSUES  (filters out pull requests returned by /issues)
+   ISSUES  (filters PRs out of the /issues response)
    ============================================================ */
 
 export function extractIssues(root) {
   const list = Array.isArray(root) ? root : root?.issues;
   if (!Array.isArray(list)) throw new TypeError('Expected { issues: [] }');
   return list
-    .filter((i) => !i.pull_request)
+    .filter((i) => i && !i.pull_request)
     .map((i) => ({
       issueId:   i.id ?? null,
       number:    i.number ?? null,
@@ -135,15 +135,15 @@ export function extractIssues(root) {
 
 export function flattenIssue(i) {
   if (!i || typeof i !== 'object') return null;
-  const labels = Array.isArray(i.labels) ? i.labels : [];
+  const rawLabels = Array.isArray(i.labels) ? i.labels : [];
   return {
     issueId:   i.issueId ?? i.id ?? null,
     number:    i.number ?? null,
     title:     i.title ?? null,
     state:     i.state ?? null,
-    user:      i.user ?? i.user?.login ?? null,
-    labels:    JSON.stringify(labels.map((l) => (typeof l === 'string' ? l : l.name))),
-    assignee:  i.assignee ?? i.assignee?.login ?? null,
+    user:      i.user?.login ?? i.user ?? null,         // ✅ login-first
+    labels:    JSON.stringify(rawLabels.map((l) => (typeof l === 'string' ? l : l.name))),
+    assignee:  i.assignee?.login ?? i.assignee ?? null, // ✅ login-first
     comments:  num(i.comments),
     createdAt: i.createdAt ?? i.created_at ?? null,
     updatedAt: i.updatedAt ?? i.updated_at ?? null,
@@ -153,7 +153,9 @@ export function flattenIssue(i) {
 }
 
 export function flattenIssues(root) {
-  return extractIssues(root).map(flattenIssue);
+  const list = Array.isArray(root) ? root : root?.issues;
+  if (!Array.isArray(list)) throw new TypeError('Expected { issues: [] }');
+  return list.map(flattenIssue).filter(Boolean);
 }
 
 /* ============================================================
@@ -188,12 +190,12 @@ export function flattenPullRequest(p) {
     number:    p.number ?? null,
     title:     p.title ?? null,
     state:     p.state ?? null,
-    draft:     bool(p.draft) ? 1 : 0,
-    user:      p.user ?? p.user?.login ?? null,
+    draft:     bool(p.draft),
+    user:      p.user?.login ?? p.user ?? null,         // ✅ login-first
     headRef:   p.headRef ?? p.head?.ref ?? null,
     headSha:   p.headSha ?? p.head?.sha ?? null,
     baseRef:   p.baseRef ?? p.base?.ref ?? null,
-    merged:    bool(p.merged) ? 1 : 0,
+    merged:    bool(p.merged),
     mergedAt:  p.mergedAt ?? p.merged_at ?? null,
     createdAt: p.createdAt ?? p.created_at ?? null,
     updatedAt: p.updatedAt ?? p.updated_at ?? null,
@@ -202,7 +204,9 @@ export function flattenPullRequest(p) {
 }
 
 export function flattenPullRequests(root) {
-  return extractPullRequests(root).map(flattenPullRequest);
+  const list = Array.isArray(root) ? root : root?.pullRequests;
+  if (!Array.isArray(list)) throw new TypeError('Expected { pullRequests: [] }');
+  return list.map(flattenPullRequest).filter(Boolean);
 }
 
 /* ============================================================
