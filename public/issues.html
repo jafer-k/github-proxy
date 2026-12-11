@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>GitHub Issues — Proxy</title>
+  <link href="app.css" rel="stylesheet">
+</head>
+<body>
+  <header>
+    <div class="logo" aria-hidden="true"><svg viewBox="0 0 16 16"><path fill="currentColor" d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.22.48-2.69-1.07-2.69-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.72 1.23 1.88.87 2.34.67.07-.52.28-.87.5-1.07-1.77-.2-3.63-.89-3.63-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.65 7.65 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.19c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/></svg></div>
+    <div class="title">GitHub <span>Issues</span></div>
+    <nav>
+      <a href="/index.html">Home</a>
+      <a href="/repos.html">Repos</a>
+      <a href="/commits.html">Commits</a>
+      <a href="/issues.html" class="active">Issues</a>
+      <a href="/pulls.html">PRs</a>
+      <a href="/extractGithub.html">Extract</a>
+    </nav>
+  </header>
+
+  <main>
+    <form class="controls" id="controls">
+      <div class="field"><label for="owner">Owner</label><input id="owner" name="owner" required placeholder="octocat" /></div>
+<div class="field"><label for="repo">Repo</label><input id="repo" name="repo" required placeholder="Hello-World" /></div>
+<div class="field"><label for="state">State</label>
+  <select id="state" name="state"><option value="open">Open</option><option value="closed">Closed</option><option value="all">All</option></select>
+</div>
+<div class="field"><label for="labels">Labels</label><input id="labels" name="labels" placeholder="bug,help wanted" /></div>
+<div class="field"><label for="assignee">Assignee</label><input id="assignee" name="assignee" placeholder="username" /></div>
+      <div class="btn-row">
+        <button type="submit" class="primary" id="submitBtn"><span id="submitLabel">Fetch</span></button>
+        <button type="button" class="ghost" id="jsonBtn" disabled>View JSON</button>
+      </div>
+    </form>
+
+    <div class="status">
+      <span class="dot" id="dot"></span>
+      <span id="statusText">Ready</span>
+    </div>
+
+    <section class="results" id="results">
+      <div class="empty">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4h10a2 2 0 0 1 2 2v14l-3-2-3 2-3-2-3 2V4Z"/></svg>
+        <div>Enter your API key, select an account, and press Fetch</div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span class="count" id="count">0 repos</span>
+    <a href="https://docs.github.com/en/rest/repos" target="_blank" rel="noopener">Repos API ↗</a>
+  </footer>
+
+  <dialog id="jsonModal" class="modal" aria-labelledby="jsonModalTitle">
+    <div class="modal-shell">
+      <header class="modal-header">
+        <h2 id="jsonModalTitle" class="modal-title">Response JSON</h2>
+        <button type="button" class="icon-btn" id="jsonCopyBtn" title="Copy JSON" aria-label="Copy JSON">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        </button>
+      </header>
+      <div class="modal-body"><pre id="jsonViewer" class="json-viewer" tabindex="0"></pre></div>
+      <footer class="modal-footer"><button type="button" class="ghost" id="jsonModalClose">Close</button></footer>
+    </div>
+  </dialog>
+
+  <script type="module">
+    import { extractRepos } from './githubApi.js';
+    import { $, esc, setStatus, renderError, bootstrapApp, initJsonModal, runSubmit } from './shared.js';
+
+    const form        = $('#controls');
+    const resultsEl   = $('#results');
+    const dot         = $('#dot');
+    const statusText  = $('#statusText');
+    const countEl     = $('#count');
+    const submitBtn   = $('#submitBtn');
+    const submitLabel = $('#submitLabel');
+    const accountEl   = $('#account');
+    const apiKeyEl    = $('#apiKey');
+    const jsonBtn     = $('#jsonBtn');
+
+    const modal = initJsonModal({
+      modalEl:  $('#jsonModal'),
+      viewerEl: $('#jsonViewer'),
+      copyBtn:  $('#jsonCopyBtn'),
+      closeBtn: $('#jsonModalClose'),
+      titleEl:  $('#jsonModalTitle')
+    });
+
+    let lastData = null;
+
+    bootstrapApp({ apiKeyEl, accountEl, dot, statusText });
+
+    form.addEventListener('submit', (e) => {
+      runSubmit(e, {
+        form, submitBtn, submitLabel, dot, statusText,
+        endpoint: (params) => `/api/repos?${params}`,
+        loadingText: 'Fetching repositories…',
+        submitLabelIdle: 'Fetch',
+
+        buildParams: (fd) => {
+          const p = new URLSearchParams();
+          for (const [k, v] of fd.entries()) {
+            if (k === 'apiKey' || k === 'account') continue;
+            const s = (v ?? '').toString().trim();
+            if (s) p.set(k, s);
+          }
+          return p.toString();
+        },
+
+        onRender(data, account) {
+          lastData = data;
+          if (jsonBtn) jsonBtn.disabled = false;
+
+          const repos = extractRepos(data);
+          countEl.textContent = `${repos.length} repo${repos.length === 1 ? '' : 's'}`;
+
+          resultsEl.innerHTML = repos.length
+            ? repos.map((r) => `
+                <article class="card">
+                  <div class="card-top">
+                    <span class="card-name">${esc(r.fullName || r.name || 'unnamed')}</span>
+                    ${r.private
+                      ? '<span class="badge other">Private</span>'
+                      : '<span class="badge ready">Public</span>'}
+                  </div>
+                  ${r.description ? `<div class="card-meta" style="color:var(--muted)">${esc(r.description)}</div>` : ''}
+                  <div class="card-meta">
+                    <span>★ ${r.stars}</span>
+                    <span>⑂ ${r.forks}</span>
+                    ${r.language ? `<span>${esc(r.language)}</span>` : ''}
+                    ${r.htmlUrl ? `<a class="repo-link" href="${esc(r.htmlUrl)}" target="_blank" rel="noopener">Open ↗</a>` : ''}
+                  </div>
+                </article>
+              `).join('')
+            : '<div class="empty">No repositories found.</div>';
+
+          setStatus('ok', `Fetched ${repos.length} repo${repos.length === 1 ? '' : 's'} · ${account}`, { dot, statusText });
+        },
+
+        onError(err) {
+          renderError(err.message || 'Unknown error', { resultsEl, countEl, countLabel: '0 repos', jsonBtn });
+          setStatus('err', 'Request failed', { dot, statusText });
+        }
+      });
+    });
+
+    if (jsonBtn) {
+      jsonBtn.addEventListener('click', () => { if (lastData) modal.open(lastData); });
+    }
+  </script>
+</body>
+</html>
